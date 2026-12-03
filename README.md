@@ -1,7 +1,7 @@
 # Project: Spendwise - Personal Expense Tracker
 **Developer:** Suniksha Jujare
 
-Spendwise is aq personal expense tracker built for students and young professionals to log daily expenses and manage monthly budgets.
+Spendwise is a personal expense tracker built for students and young professionals to log daily expenses and manage monthly budgets.
 It ensures complete data privacy so users can only view and edit their own financial records. The app features automated budget alerts, custom css/svg spending charts , and one-click csv report exports.
 
 ## Tool Versions
