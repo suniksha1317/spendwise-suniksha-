@@ -1,7 +1,7 @@
 
 #Split Bill
-"""Split a total bill evenly in paise across a number of people and return each share."""
 def split_bill(total, people):
+    """Split a total bill evenly in paise across a number of people and return each share."""
 
     if people <= 0 or total < 0:
         return []
@@ -19,15 +19,17 @@ def split_bill(total, people):
         shares.append(round(share_paise / 100, 2))
     return shares
 print(split_bill(1000,3))
+print(split_bill.__doc__)
 
 #Percentage of budget spent
-"""Return the percentage of the monthly budget that has been spent."""
 
 def percentage_of_budget(spent, budget):
+    """Return the percentage of the monthly budget that has been spent."""
     if budget <= 0 or spent < 0:
         return 0.0
     return round((spent / budget) * 100, 2)
 print(percentage_of_budget(1500,6000))
+print(percentage_of_budget.__doc__)
 
 
 #Expenses
