@@ -1,0 +1,7 @@
+class BudgetExceededError(Exception):
+    
+    pass
+    
+
+
+
