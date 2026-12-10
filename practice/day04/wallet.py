@@ -1,3 +1,7 @@
+import logging
+
+logger = logging.getLogger(__name__)
+
 
 from exceptions import BudgetExceededError
 
@@ -17,6 +21,11 @@ class Wallet:
             )
 
         self.expenses.append(expense)
+        logger.info(
+    "Expense recorded: Amount=%s, Category=%s",
+    expense.amount,
+    expense.category.name
+)
 
         return "Expense added successfully!"
 

@@ -1,7 +1,20 @@
+import logging
+logging.basicConfig(
+    filename="spendwise.log",
+    level=logging.INFO,
+    format="%(asctime)s - %(levelname)s - %(message)s"
+)
+
+logger = logging.getLogger(__name__)
 from expenses import Expense
 from exceptions import BudgetExceededError
 from wallet import Wallet
 from category import Category
+
+
+logger.info("SpendWise application started")
+
+
 budget = float(input("Enter your monthly budget: "))
 
 wallet = Wallet([], budget)
@@ -27,10 +40,17 @@ while True:
 
         try:
             message = wallet.add_expense(expense)
+            logger.info(
+              "Expense added successfully. Amount: %s, Category: %s",
+                  amount,
+                  category_name
+                 )
+
             print(message)
 
         except BudgetExceededError as error:
-           print(error)
+            logger.warning("Budget exceeded: %s", error)
+            print(error)
 
     elif choice == "2":
         month = input("Enter month (YYYY-MM): ")
@@ -59,8 +79,9 @@ while True:
         
 
     elif choice == "5":
-        print("Thank you for using SpendWise!")
-        break
+         logger.info("SpendWise application closed")
+         print("Thank you for using SpendWise!")
+         break
 
     else:
         print("Invalid choice!")
