@@ -18,8 +18,6 @@ def create_expense(amount, category="Food",
     )
 
 
-    
-    
 def test_expense_amount():
     expense = create_expense(500)
 
