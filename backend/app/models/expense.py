@@ -48,7 +48,7 @@ class Expense(Base):
     )
 
     note: Mapped[str | None] = mapped_column(
-        String(500),
+        String(200),
         nullable=True
     )
 
