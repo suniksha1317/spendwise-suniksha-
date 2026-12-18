@@ -64,9 +64,7 @@ def update_expense(
         Category.id == data.category_id,
         Category.user_id == user_id
     ).first()
-    print("USER ID:", user_id)
-    print("CATEGORY ID:", data.category_id)
-    print("CATEGORY FOUND:", category)
+   
 
     if not category:
         raise ValueError("Category not found")

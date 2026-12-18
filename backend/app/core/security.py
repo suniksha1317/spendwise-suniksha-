@@ -5,6 +5,8 @@ import jwt
 from passlib.context import CryptContext
 
 from app.core.config import settings
+import secrets
+import hashlib
 
 
 # Password hashing configuration
@@ -63,3 +65,18 @@ def verify_access_token(token: str) -> int | None:
 
     except (jwt.InvalidTokenError, ValueError, TypeError):
         return None
+def create_refresh_token() -> str:
+    """Generate a secure random refresh token."""
+    return secrets.token_urlsafe(64)
+
+
+def hash_refresh_token(token: str) -> str:
+    """Hash refresh token using SHA-256."""
+    return hashlib.sha256(token.encode("utf-8")).hexdigest()
+
+
+def get_refresh_token_expiry():
+    """Calculate refresh token expiry date."""
+    return datetime.now(timezone.utc) + timedelta(
+        days=settings.REFRESH_TOKEN_EXPIRE_DAYS
+    )

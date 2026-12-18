@@ -9,6 +9,8 @@ from app.schemas.expense import (
     ExpenseResponse
 )
 from app.services import expense_service
+from app.core.dependencies import get_current_user
+from app.models.user import User
 
 
 
@@ -16,12 +18,6 @@ router = APIRouter(
     prefix="/expenses",
     tags=["Expenses"]
 )
-
-# Temporary testing identity.
-# Replace with authenticated user dependency when JWT auth is implemented.
-def get_current_user_id():
-    return 1
-
 
 @router.post(
     "/",
@@ -31,10 +27,10 @@ def get_current_user_id():
 def create_expense(
     data: ExpenseCreate,
     db: Session = Depends(get_db),
-    user_id: int = Depends(get_current_user_id)
+    current_user: User = Depends(get_current_user)
 ):
     try:
-        return expense_service.create_expense(db, user_id, data)
+        return expense_service.create_expense(db, current_user.id, data)
     except ValueError as exc:
         raise HTTPException(status_code=404, detail=str(exc))
     except IntegrityError:
@@ -44,19 +40,19 @@ def create_expense(
 @router.get("/", response_model=list[ExpenseResponse])
 def list_expenses(
     db: Session = Depends(get_db),
-    user_id: int = Depends(get_current_user_id)
+    current_user: User = Depends(get_current_user)
 ):
-    return expense_service.get_expenses(db, user_id)
+    return expense_service.get_expenses(db, current_user.id)
 
 
 @router.get("/{expense_id}", response_model=ExpenseResponse)
 def get_expense(
     expense_id: int,
     db: Session = Depends(get_db),
-    user_id: int = Depends(get_current_user_id)
+    current_user: User = Depends(get_current_user)
 ):
     expense = expense_service.get_expense_by_id(
-        db, user_id, expense_id
+        db, current_user.id, expense_id
     )
 
     if not expense:
@@ -70,11 +66,11 @@ def update_expense(
     expense_id: int,
     data: ExpenseUpdate,
     db: Session = Depends(get_db),
-    user_id: int = Depends(get_current_user_id)
+    current_user: User = Depends(get_current_user)
 ):
     try:
         expense = expense_service.update_expense(
-            db, user_id, expense_id, data
+            db, current_user.id, expense_id, data
         )
 
         if not expense:
@@ -98,11 +94,10 @@ def update_expense(
 def delete_expense(
     expense_id: int,
     db: Session = Depends(get_db),
-    user_id: int = Depends(get_current_user_id)
+    current_user: User = Depends(get_current_user)
 ):
-    deleted = expense_service.delete_expense(
-        db, user_id, expense_id
-    )
+    deleted = expense_service.delete_expense(db, current_user.id, expense_id)
+    
 
     if not deleted:
         raise HTTPException(status_code=404, detail="Expense not found")
