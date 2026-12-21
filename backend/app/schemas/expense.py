@@ -41,3 +41,10 @@ class ExpenseResponse(BaseModel):
     note: str | None
 
     model_config = ConfigDict(from_attributes=True)
+    
+    
+class PaginatedExpenseResponse(BaseModel):
+    items: list[ExpenseResponse]
+    total: int
+    page: int
+    size: int

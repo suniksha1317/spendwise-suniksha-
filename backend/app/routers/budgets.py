@@ -61,3 +61,26 @@ def create_or_update_budget(
         month=month,
         amount=data.amount
     )
+
+@router.delete("/{month}", status_code=204)
+def delete_budget(
+    month: str,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user)
+):
+    validate_month(month)
+
+    budget = budget_service.get_budget(
+        db, current_user.id, month
+    )
+
+    if budget is None:
+        raise HTTPException(
+            status_code=404,
+            detail="Budget not found"
+        )
+
+    db.delete(budget)
+    db.commit()
+
+    return None

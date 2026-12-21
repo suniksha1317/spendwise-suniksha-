@@ -1,4 +1,14 @@
-from fastapi import APIRouter, Depends, HTTPException, status
+
+from datetime import date
+from decimal import Decimal
+
+from fastapi import (
+    APIRouter,
+    Depends,
+    HTTPException,
+    status,
+    Query
+)
 from sqlalchemy.orm import Session
 from sqlalchemy.exc import IntegrityError
 
@@ -6,12 +16,12 @@ from app.db.session import get_db
 from app.schemas.expense import (
     ExpenseCreate,
     ExpenseUpdate,
-    ExpenseResponse
+    ExpenseResponse,
+    PaginatedExpenseResponse
 )
 from app.services import expense_service
 from app.core.dependencies import get_current_user
 from app.models.user import User
-
 
 
 router = APIRouter(
@@ -19,6 +29,8 @@ router = APIRouter(
     tags=["Expenses"]
 )
 
+
+# 1. CREATE EXPENSE
 @router.post(
     "/",
     response_model=ExpenseResponse,
@@ -30,22 +42,64 @@ def create_expense(
     current_user: User = Depends(get_current_user)
 ):
     try:
-        return expense_service.create_expense(db, current_user.id, data)
+        return expense_service.create_expense(
+            db, current_user.id, data
+        )
     except ValueError as exc:
         raise HTTPException(status_code=404, detail=str(exc))
     except IntegrityError:
-        raise HTTPException(status_code=409, detail="Database conflict")
+        raise HTTPException(
+            status_code=409,
+            detail="Database conflict"
+        )
 
 
-@router.get("/", response_model=list[ExpenseResponse])
+# 2. LIST EXPENSES WITH FILTERING AND PAGINATION
+@router.get(
+    "/",
+    response_model=PaginatedExpenseResponse
+)
 def list_expenses(
+    start_date: date | None = None,
+    end_date: date | None = None,
+    category_id: int | None = None,
+    min_amount: Decimal | None = None,
+    max_amount: Decimal | None = None,
+    sort_by: str = Query(
+        "spent_on",
+        regex="^(spent_on|amount)$"
+    ),
+    sort_order: str = Query(
+        "desc",
+        regex="^(asc|desc)$"
+    ),
+    search: str | None = None,
+    page: int = Query(1, ge=1),
+    size: int = Query(10, ge=1, le=50),
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user)
 ):
-    return expense_service.get_expenses(db, current_user.id)
+    return expense_service.get_expenses(
+        db=db,
+        user_id=current_user.id,
+        start_date=start_date,
+        end_date=end_date,
+        category_id=category_id,
+        min_amount=min_amount,
+        max_amount=max_amount,
+        sort_by=sort_by,
+        sort_order=sort_order,
+        search=search,
+        page=page,
+        size=size
+    )
 
 
-@router.get("/{expense_id}", response_model=ExpenseResponse)
+# 3. GET EXPENSE BY ID
+@router.get(
+    "/{expense_id}",
+    response_model=ExpenseResponse
+)
 def get_expense(
     expense_id: int,
     db: Session = Depends(get_db),
@@ -56,12 +110,19 @@ def get_expense(
     )
 
     if not expense:
-        raise HTTPException(status_code=404, detail="Expense not found")
+        raise HTTPException(
+            status_code=404,
+            detail="Expense not found"
+        )
 
     return expense
 
 
-@router.put("/{expense_id}", response_model=ExpenseResponse)
+# 4. UPDATE EXPENSE
+@router.put(
+    "/{expense_id}",
+    response_model=ExpenseResponse
+)
 def update_expense(
     expense_id: int,
     data: ExpenseUpdate,
@@ -84,9 +145,13 @@ def update_expense(
     except ValueError as exc:
         raise HTTPException(status_code=404, detail=str(exc))
     except IntegrityError:
-        raise HTTPException(status_code=409, detail="Database conflict")
+        raise HTTPException(
+            status_code=409,
+            detail="Database conflict"
+        )
 
 
+# 5. DELETE EXPENSE
 @router.delete(
     "/{expense_id}",
     status_code=status.HTTP_204_NO_CONTENT
@@ -96,10 +161,14 @@ def delete_expense(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user)
 ):
-    deleted = expense_service.delete_expense(db, current_user.id, expense_id)
-    
+    deleted = expense_service.delete_expense(
+        db, current_user.id, expense_id
+    )
 
     if not deleted:
-        raise HTTPException(status_code=404, detail="Expense not found")
+        raise HTTPException(
+            status_code=404,
+            detail="Expense not found"
+        )
 
     return None
