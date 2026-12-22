@@ -48,3 +48,15 @@ class PaginatedExpenseResponse(BaseModel):
     total: int
     page: int
     size: int
+
+
+class CategorySummary(BaseModel):
+    category: str
+    total: Decimal
+
+
+class MonthlySummaryResponse(BaseModel):
+    month: str
+    total_expenses: Decimal
+    expense_count: int
+    category_breakdown: list[CategorySummary]

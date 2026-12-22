@@ -17,7 +17,8 @@ from app.schemas.expense import (
     ExpenseCreate,
     ExpenseUpdate,
     ExpenseResponse,
-    PaginatedExpenseResponse
+    PaginatedExpenseResponse,
+    MonthlySummaryResponse
 )
 from app.services import expense_service
 from app.core.dependencies import get_current_user
@@ -172,3 +173,40 @@ def delete_expense(
         )
 
     return None
+
+
+# 6. GET MONTHLY EXPENSE SUMMARY
+@router.get(
+    "/summary/{month}",
+    response_model=MonthlySummaryResponse
+)
+def monthly_expense_summary(
+    month: str,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user)
+):
+    # Validate month format
+    try:
+        year, month_number = map(int, month.split("-"))
+
+        if len(month) != 7 or month[4] != "-":
+            raise ValueError
+
+        if not (1 <= month_number <= 12):
+            raise ValueError
+
+        if not (1 <= year <= 9999):
+            raise ValueError
+
+    except ValueError:
+        raise HTTPException(
+            status_code=400,
+            detail="Invalid month format. Use YYYY-MM."
+        )
+
+    return expense_service.get_monthly_summary(
+        db=db,
+        user_id=current_user.id,
+        month=month
+    )
+    
