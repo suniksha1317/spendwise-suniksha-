@@ -1,51 +1,62 @@
 
+import { Routes, Route, Navigate } from "react-router-dom";
+
 import Layout from "./layouts/Layout";
-import ExpenseCard from "./components/ExpenseCard";
-import "./App.css";
+
+import Login from "./pages/Login";
+import Register from "./pages/Register";
+import Dashboard from "./pages/Dashboard";
+import Expenses from "./pages/Expenses";
+import ExpenseForm from "./pages/Expenseform";
+import Categories from "./pages/Categories";
+import Budgets from "./pages/Budgets";
 
 function App() {
-    const expenses = [
-        {
-            id: 1,
-            title: "Lunch",
-            category: "Food",
-            amount: 250,
-            date: "24-Dec-2026"
-        },
-        {
-            id: 2,
-            title: "Bus Ticket",
-            category: "Travel",
-            amount: 150,
-            date: "24-Dec-2026"
-        },
-        {
-            id: 3,
-            title: "Shopping",
-            category: "Personal",
-            amount: 800,
-            date: "24-Dec-2026"
-        }
-    ];
-
     return (
-        <Layout>
-            <div className="app">
-                <h1>My Expenses</h1>
+        <Routes>
 
-                <div className="expenses-container">
-                    {expenses.map((expense) => (
-                        <ExpenseCard
-                            key={expense.id}
-                            title={expense.title}
-                            category={expense.category}
-                            amount={expense.amount}
-                            date={expense.date}
-                        />
-                    ))}
-                </div>
-            </div>
-        </Layout>
+            {/* Authentication pages */}
+            <Route path="/login" element={<Login />} />
+            <Route path="/register" element={<Register />} />
+
+            {/* Main application pages */}
+            <Route
+                path="/dashboard"
+                element={<Layout><Dashboard /></Layout>}
+            />
+
+            <Route
+                path="/expenses"
+                element={<Layout><Expenses /></Layout>}
+            />
+
+            <Route
+                path="/expenses/new"
+                element={<Layout><ExpenseForm /></Layout>}
+            />
+
+            <Route
+                path="/expenses/:id/edit"
+                element={<Layout><ExpenseForm /></Layout>}
+            />
+
+            <Route
+                path="/categories"
+                element={<Layout><Categories /></Layout>}
+            />
+
+            <Route
+                path="/budgets"
+                element={<Layout><Budgets /></Layout>}
+            />
+
+            {/* Default route */}
+            <Route path="/" element={<Navigate to="/login" replace />} />
+
+            {/* Unknown URLs */}
+            <Route path="*" element={<Navigate to="/login" replace />} />
+
+        </Routes>
     );
 }
 
