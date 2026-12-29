@@ -1,81 +1,136 @@
 
 import { useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
+import { useAuth } from "../context/useAuth";
 
 function Register() {
-    const [form, setForm] = useState({
-        name: "",
-        email: "",
-        password: "",
-        confirmPassword: ""
-    });
 
-    const [errors, setErrors] = useState({});
+    const { register } = useAuth();
+    const navigate = useNavigate();
 
-    function handleChange(e) {
-        setForm({ ...form, [e.target.name]: e.target.value });
-    }
+    const [name, setName] = useState("");
+    const [email, setEmail] = useState("");
+    const [password, setPassword] = useState("");
+    const [confirmPassword, setConfirmPassword] = useState("");
 
-    function handleSubmit(e) {
+    const [error, setError] = useState("");
+    const [loading, setLoading] = useState(false);
+
+    async function handleSubmit(e) {
+
         e.preventDefault();
+        setError("");
 
-        const newErrors = {};
-
-        if (!form.name.trim()) newErrors.name = "Name is required";
-
-        if (!form.email.trim()) {
-            newErrors.email = "Email is required";
-        } else if (!/\S+@\S+\.\S+/.test(form.email)) {
-            newErrors.email = "Enter a valid email";
+        if (!name.trim() || !email.trim() || !password) {
+            setError("All fields are required");
+            return;
         }
 
-        if (form.password.length < 6) {
-            newErrors.password = "Password must contain at least 6 characters";
+        if (password.length < 8) {
+            setError("Password must contain at least 8 characters");
+            return;
         }
 
-        if (form.confirmPassword !== form.password) {
-            newErrors.confirmPassword = "Passwords do not match";
+        if (password !== confirmPassword) {
+            setError("Passwords do not match");
+            return;
         }
 
-        setErrors(newErrors);
+        try {
 
-        if (Object.keys(newErrors).length === 0) {
-            alert("Registration successful!");
+            setLoading(true);
+
+            await register(
+                name.trim(),
+                email.trim(),
+                password
+            );
+
+            navigate("/login", {
+                replace: true,
+                state: {
+                    message: "Registration successful. Please login."
+                }
+            });
+
+        } catch (err) {
+
+            setError(err.message);
+
+        } finally {
+
+            setLoading(false);
+
         }
     }
 
     return (
         <div className="auth-container">
-            <h1>Create Account</h1>
-            <p>Start managing your expenses with SpendWise.</p>
+
+            <h2>Create Your SpendWise Account</h2>
 
             <form onSubmit={handleSubmit}>
-                <label>Full Name</label>
-                <input name="name" value={form.name}
-                    onChange={handleChange} placeholder="Your name" />
-                {errors.name && <p className="error">{errors.name}</p>}
 
-                <label>Email</label>
-                <input name="email" type="email" value={form.email}
-                    onChange={handleChange} placeholder="Your email" />
-                {errors.email && <p className="error">{errors.email}</p>}
+                <div>
+                    <label>Name</label>
+                    <input
+                        type="text"
+                        value={name}
+                        onChange={(e) => setName(e.target.value)}
+                        required
+                    />
+                </div>
 
-                <label>Password</label>
-                <input name="password" type="password" value={form.password}
-                    onChange={handleChange} placeholder="Create password" />
-                {errors.password && <p className="error">{errors.password}</p>}
+                <div>
+                    <label>Email</label>
+                    <input
+                        type="email"
+                        value={email}
+                        onChange={(e) => setEmail(e.target.value)}
+                        required
+                    />
+                </div>
 
-                <label>Confirm Password</label>
-                <input name="confirmPassword" type="password"
-                    value={form.confirmPassword} onChange={handleChange}
-                    placeholder="Confirm password" />
-                {errors.confirmPassword &&
-                    <p className="error">{errors.confirmPassword}</p>}
+                <div>
+                    <label>Password</label>
+                    <input
+                        type="password"
+                        value={password}
+                        onChange={(e) => setPassword(e.target.value)}
+                        required
+                        minLength={8}
+                    />
+                </div>
 
-                <button type="submit">Register</button>
+                <div>
+                    <label>Confirm Password</label>
+                    <input
+                        type="password"
+                        value={confirmPassword}
+                        onChange={(e) =>
+                            setConfirmPassword(e.target.value)
+                        }
+                        required
+                    />
+                </div>
+
+                {error && (
+                    <p style={{ color: "red" }}>
+                        {error}
+                    </p>
+                )}
+
+                <button type="submit" disabled={loading}>
+                    {loading ? "Registering..." : "Register"}
+                </button>
+
             </form>
 
-            <p>Already registered? <Link to="/login">Login</Link></p>
+            <p>
+                Already have an account?{" "}
+                <Link to="/login">Login</Link>
+            </p>
+
         </div>
     );
 }

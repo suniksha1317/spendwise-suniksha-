@@ -1,16 +1,18 @@
-import Navbar from "../components/Navbar";
-import Footer from "../components/Footer";
 
-function Layout({ children }) {
+import { Outlet } from "react-router-dom";
+import Navbar from "../components/Navbar";
+
+function Layout() {
+
     return (
-        <div className="layout">
+        <div className="app-layout">
+
             <Navbar />
 
             <main className="main-content">
-                {children}
+                <Outlet />
             </main>
 
-            <Footer />
         </div>
     );
 }
