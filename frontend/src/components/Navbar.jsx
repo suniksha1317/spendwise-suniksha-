@@ -1,41 +1,62 @@
 
-import { NavLink, Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
+import { useAuth } from "../context/useAuth";
 
 function Navbar() {
+
+    const { user, logout } = useAuth();
+    const navigate = useNavigate();
+
+    async function handleLogout() {
+
+        await logout();
+
+        navigate("/login", {
+            replace: true
+        });
+    }
+
     return (
         <nav className="navbar">
 
+            {/* SpendWise Logo */}
             <Link to="/dashboard" className="logo">
                 <h2>SpendWise</h2>
             </Link>
 
-            <ul className="nav-links">
+            {/* Navigation Links */}
+            <div className="nav-links">
 
-                <li>
-                    <NavLink to="/dashboard">
-                        Dashboard
-                    </NavLink>
-                </li>
+                <Link to="/dashboard">
+                    Dashboard
+                </Link>
 
-                <li>
-                    <NavLink to="/expenses">
-                        Expenses
-                    </NavLink>
-                </li>
+                <Link to="/expenses">
+                    Expenses
+                </Link>
 
-                <li>
-                    <NavLink to="/categories">
-                        Categories
-                    </NavLink>
-                </li>
+                <Link to="/categories">
+                    Categories
+                </Link>
 
-                <li>
-                    <NavLink to="/budgets">
-                        Budgets
-                    </NavLink>
-                </li>
+                <Link to="/budgets">
+                    Budgets
+                </Link>
 
-            </ul>
+            </div>
+
+            {/* User Information and Logout */}
+            <div className="nav-user">
+
+                <span>
+                    {user?.name || user?.email || "User"}
+                </span>
+
+                <button onClick={handleLogout}>
+                    Logout
+                </button>
+
+            </div>
 
         </nav>
     );

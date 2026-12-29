@@ -1,13 +1,19 @@
 
 import { useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
+import { useAuth } from "../context/useAuth";
 
 function Login() {
     const [email, setEmail] = useState("");
     const [password, setPassword] = useState("");
     const [errors, setErrors] = useState({});
+    const [serverError, setServerError] = useState("");
+    const [loading, setLoading] = useState(false);
 
-    function handleSubmit(e) {
+    const { login } = useAuth();
+    const navigate = useNavigate();
+
+    async function handleSubmit(e) {
         e.preventDefault();
 
         const newErrors = {};
@@ -20,14 +26,28 @@ function Login() {
 
         if (!password) {
             newErrors.password = "Password is required";
-        } else if (password.length < 6) {
-            newErrors.password = "Password must contain at least 6 characters";
+        } else if (password.length < 8) {
+            newErrors.password =
+                "Password must contain at least 8 characters";
         }
 
         setErrors(newErrors);
+        setServerError("");
 
-        if (Object.keys(newErrors).length === 0) {
-            alert("Login form submitted successfully!");
+        if (Object.keys(newErrors).length > 0) {
+            return;
+        }
+
+        try {
+            setLoading(true);
+
+            await login(email.trim(), password);
+
+            navigate("/dashboard");
+        } catch (error) {
+            setServerError(error.message);
+        } finally {
+            setLoading(false);
         }
     }
 
@@ -44,7 +64,9 @@ function Login() {
                     onChange={(e) => setEmail(e.target.value)}
                     placeholder="Enter your email"
                 />
-                {errors.email && <p className="error">{errors.email}</p>}
+                {errors.email && (
+                    <p className="error">{errors.email}</p>
+                )}
 
                 <label>Password</label>
                 <input
@@ -57,11 +79,18 @@ function Login() {
                     <p className="error">{errors.password}</p>
                 )}
 
-                <button type="submit">Login</button>
+                {serverError && (
+                    <p className="error">{serverError}</p>
+                )}
+
+                <button type="submit" disabled={loading}>
+                    {loading ? "Logging in..." : "Login"}
+                </button>
             </form>
 
             <p>
-                Don't have an account? <Link to="/register">Register</Link>
+                Don't have an account?{" "}
+                <Link to="/register">Register</Link>
             </p>
         </div>
     );

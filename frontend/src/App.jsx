@@ -1,62 +1,109 @@
 
-import { Routes, Route, Navigate } from "react-router-dom";
+import {
+    BrowserRouter,
+    Routes,
+    Route,
+    Navigate
+} from "react-router-dom";
 
+import { AuthProvider } from "./context/AuthContext.jsx";
+
+import ProtectedRoute from "./components/ProtectedRoute";
 import Layout from "./layouts/Layout";
 
 import Login from "./pages/Login";
 import Register from "./pages/Register";
 import Dashboard from "./pages/Dashboard";
 import Expenses from "./pages/Expenses";
-import ExpenseForm from "./pages/Expenseform";
+import Expenseform from "./pages/Expenseform";
 import Categories from "./pages/Categories";
 import Budgets from "./pages/Budgets";
 
 function App() {
+
     return (
-        <Routes>
+        <BrowserRouter>
 
-            {/* Authentication pages */}
-            <Route path="/login" element={<Login />} />
-            <Route path="/register" element={<Register />} />
+            <AuthProvider>
 
-            {/* Main application pages */}
-            <Route
-                path="/dashboard"
-                element={<Layout><Dashboard /></Layout>}
-            />
+                <Routes>
 
-            <Route
-                path="/expenses"
-                element={<Layout><Expenses /></Layout>}
-            />
+                    {/* Public routes */}
 
-            <Route
-                path="/expenses/new"
-                element={<Layout><ExpenseForm /></Layout>}
-            />
+                    <Route
+                        path="/login"
+                        element={<Login />}
+                    />
 
-            <Route
-                path="/expenses/:id/edit"
-                element={<Layout><ExpenseForm /></Layout>}
-            />
+                    <Route
+                        path="/register"
+                        element={<Register />}
+                    />
 
-            <Route
-                path="/categories"
-                element={<Layout><Categories /></Layout>}
-            />
+                    {/* Protected routes */}
 
-            <Route
-                path="/budgets"
-                element={<Layout><Budgets /></Layout>}
-            />
+                    <Route
+                        element={
+                            <ProtectedRoute>
+                                <Layout />
+                            </ProtectedRoute>
+                        }
+                    >
 
-            {/* Default route */}
-            <Route path="/" element={<Navigate to="/login" replace />} />
+                        <Route
+                            path="/"
+                            element={
+                                <Navigate
+                                    to="/dashboard"
+                                    replace
+                                />
+                            }
+                        />
 
-            {/* Unknown URLs */}
-            <Route path="*" element={<Navigate to="/login" replace />} />
+                        <Route
+                            path="/dashboard"
+                            element={<Dashboard />}
+                        />
 
-        </Routes>
+                        <Route
+                            path="/expenses"
+                            element={<Expenses />}
+                        />
+
+                        <Route
+                            path="/expenses/new"
+                            element={<Expenseform />}
+                        />
+
+                        <Route
+                            path="/expenses/edit/:id"
+                            element={<Expenseform />}
+                        />
+
+                        <Route
+                            path="/categories"
+                            element={<Categories />}
+                        />
+
+                        <Route
+                            path="/budgets"
+                            element={<Budgets />}
+                        />
+
+                    </Route>
+
+                    {/* Unknown routes */}
+
+                    <Route
+                        path="*"
+                        element={<Navigate to="/dashboard" replace />}
+                    />
+
+                </Routes>
+
+            </AuthProvider>
+
+        </BrowserRouter>
     );
 }
 
