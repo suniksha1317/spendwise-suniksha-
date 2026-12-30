@@ -5,7 +5,7 @@ import {
     Route,
     Navigate
 } from "react-router-dom";
-
+import "./App.css";
 import { AuthProvider } from "./context/AuthContext.jsx";
 
 import ProtectedRoute from "./components/ProtectedRoute";

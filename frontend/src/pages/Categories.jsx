@@ -1,18 +1,42 @@
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { apiRequest } from "../api/api";
 
 function Categories() {
-    const [categories, setCategories] = useState([
-        "Food",
-        "Travel",
-        "Personal",
-        "Education"
-    ]);
-
+    const [categories, setCategories] = useState([]);
     const [newCategory, setNewCategory] = useState("");
-    const [error, setError] = useState("");
 
-    function handleSubmit(e) {
+    const [loading, setLoading] = useState(true);
+    const [saving, setSaving] = useState(false);
+    const [deletingId, setDeletingId] = useState(null);
+
+    const [error, setError] = useState("");
+    const [success, setSuccess] = useState("");
+
+    // Load categories from the backend
+    async function fetchCategories() {
+        try {
+            setLoading(true);
+            setError("");
+
+            const data = await apiRequest("/categories/");
+
+            setCategories(data);
+
+        } catch (err) {
+            setError(err.message || "Unable to load categories");
+        } finally {
+            setLoading(false);
+        }
+    }
+
+    // Load categories when the page opens
+    useEffect(() => {
+        fetchCategories();
+    }, []);
+
+    // Add a new category
+    async function handleSubmit(e) {
         e.preventDefault();
 
         const name = newCategory.trim();
@@ -22,49 +46,129 @@ function Categories() {
             return;
         }
 
-        if (categories.some(
-            (category) => category.toLowerCase() === name.toLowerCase()
-        )) {
+        const alreadyExists = categories.some(
+            (category) =>
+                category.name.toLowerCase() === name.toLowerCase()
+        );
+
+        if (alreadyExists) {
             setError("Category already exists");
             return;
         }
 
-        setCategories([...categories, name]);
-        setNewCategory("");
-        setError("");
+        try {
+            setSaving(true);
+            setError("");
+            setSuccess("");
+
+            await apiRequest("/categories/", {
+                method: "POST",
+                body: { name }
+            });
+
+            setNewCategory("");
+            setSuccess("Category added successfully!");
+
+            await fetchCategories();
+
+        } catch (err) {
+            setError(err.message || "Unable to add category");
+        } finally {
+            setSaving(false);
+        }
     }
 
-    function deleteCategory(name) {
-        setCategories(categories.filter((category) => category !== name));
+    // Delete a category
+    async function handleDelete(id, name) {
+        const confirmed = window.confirm(
+            `Are you sure you want to delete "${name}"?`
+        );
+
+        if (!confirmed) {
+            return;
+        }
+
+        try {
+            setDeletingId(id);
+            setError("");
+            setSuccess("");
+
+            await apiRequest(`/categories/${id}`, {
+                method: "DELETE"
+            });
+
+            setSuccess("Category deleted successfully!");
+
+            await fetchCategories();
+
+        } catch (err) {
+            setError(err.message || "Unable to delete category");
+        } finally {
+            setDeletingId(null);
+        }
     }
 
     return (
         <div className="page-container">
+
             <h1>Categories</h1>
 
             <form onSubmit={handleSubmit}>
-                <input
-                    value={newCategory}
-                    onChange={(e) => setNewCategory(e.target.value)}
-                    placeholder="Enter category name"
-                />
 
-                <button type="submit">Add Category</button>
+            <input
+             id="categoryName"
+             name="name"
+             type="text"
+             autoComplete="off"
+             value={newCategory}
+             onChange={(e) => setNewCategory(e.target.value)}
+             placeholder="Enter category name"
+             disabled={saving}
+            />
 
-                {error && <p className="error">{error}</p>}
+                <button type="submit" disabled={saving}>
+                    {saving ? "Adding..." : "Add Category"}
+                </button>
+
             </form>
+
+            {error && (
+                <p className="error">{error}</p>
+            )}
+
+            {success && (
+                <p className="success-message">{success}</p>
+            )}
 
             <h2>Your Categories</h2>
 
-            {categories.map((category) => (
-                <div className="dashboard-card" key={category}>
-                    <span>{category}</span>
+            {loading ? (
+                <p>Loading categories...</p>
+            ) : categories.length === 0 ? (
+                <p>No categories found. Add your first category.</p>
+            ) : (
+                categories.map((category) => (
+                    <div
+                        className="dashboard-card"
+                        key={category.id}
+                    >
+                        <span>{category.name}</span>
 
-                    <button onClick={() => deleteCategory(category)}>
-                        Delete
-                    </button>
-                </div>
-            ))}
+                        <button
+                            type="button"
+                            onClick={() =>
+                                handleDelete(category.id, category.name)
+                            }
+                            disabled={deletingId === category.id}
+                        >
+                            {deletingId === category.id
+                                ? "Deleting..."
+                                : "Delete"}
+                        </button>
+                    </div>
+                ))
+            )}
+
         </div>
     );
 }
