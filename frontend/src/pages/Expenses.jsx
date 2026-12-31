@@ -1,8 +1,7 @@
-
 import {
     useState,
     useEffect,
-    useCallback
+    useMemo
 } from "react";
 
 import { Link } from "react-router-dom";
@@ -10,279 +9,211 @@ import { Link } from "react-router-dom";
 import { apiRequest } from "../api/api";
 import Table from "../components/Table";
 import Modal from "../components/Modal";
+import useDebouncedValue from "../hooks/useDebouncedValue";
 
 const PAGE_SIZE = 10;
 
 function Expenses() {
-
-    // Expense and category data
     const [expenses, setExpenses] = useState([]);
     const [categories, setCategories] = useState([]);
 
-    // Pagination
     const [page, setPage] = useState(1);
     const [total, setTotal] = useState(0);
 
-    // Category filter
     const [categoryId, setCategoryId] = useState("");
 
-    // Loading and error states
+    const [searchTerm, setSearchTerm] = useState("");
+    const debouncedSearch = useDebouncedValue(searchTerm, 300);
+
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState("");
     const [categoryError, setCategoryError] = useState("");
 
-    // Delete confirmation
     const [selectedExpense, setSelectedExpense] = useState(null);
     const [deleting, setDeleting] = useState(false);
+    const [reloadKey, setReloadKey] = useState(0);
 
     const totalPages = Math.ceil(total / PAGE_SIZE);
 
-    // 1. Fetch expenses from backend
-    const fetchExpenses = useCallback(async () => {
+    // Avoid requesting the API while the user is still typing.
+    const isDebouncing = searchTerm !== debouncedSearch;
 
-        try {
+    // Build a category lookup once whenever categories change.
+    const categoryMap = useMemo(() => {
+        return new Map(
+            categories.map(category => [
+                category.id,
+                category.name
+            ])
+        );
+    }, [categories]);
 
-            const params = new URLSearchParams({
-                page: String(page),
-                size: String(PAGE_SIZE),
-                sort_by: "spent_on",
-                sort_order: "desc"
-            });
+    // Load expenses when the settled search, category or page changes.
+    useEffect(() => {
+        if (isDebouncing) return;
 
-            if (categoryId) {
-                params.append("category_id", categoryId);
-            }
+        let cancelled = false;
 
-            const result = await apiRequest(
-                `/expenses/?${params.toString()}`
-            );
-
-            setExpenses(result.items);
-            setTotal(result.total);
+        async function loadExpenses() {
+            setLoading(true);
             setError("");
 
-        } catch (err) {
+            try {
+                const params = new URLSearchParams({
+                    page: String(page),
+                    size: String(PAGE_SIZE),
+                    sort_by: "spent_on",
+                    sort_order: "desc"
+                });
 
-            setError(
-                err.message || "Failed to load expenses."
-            );
+                if (categoryId) {
+                    params.append("category_id", categoryId);
+                }
 
-        } finally {
+                if (debouncedSearch.trim()) {
+                    params.append("search", debouncedSearch.trim());
+                }
 
-            setLoading(false);
+                const result = await apiRequest(
+                    `/expenses/?${params.toString()}`
+                );
 
+                if (!cancelled) {
+                    setExpenses(result.items);
+                    setTotal(result.total);
+                }
+            } catch (err) {
+                if (!cancelled) {
+                    setError(
+                        err.message || "Failed to load expenses."
+                    );
+                }
+            } finally {
+                if (!cancelled) {
+                    setLoading(false);
+                }
+            }
         }
 
-    }, [page, categoryId]);
+        loadExpenses();
 
-    // 2. Fetch categories
-    const fetchCategories = useCallback(async () => {
+        return () => {
+            cancelled = true;
+        };
+    }, [
+        page,
+        categoryId,
+        debouncedSearch,
+        isDebouncing,
+        reloadKey
+    ]);
 
+    // Reset to page one when the search or category changes.
+    // While the search is settling, the fetch effect waits.
+
+
+    // Load categories.
+    async function fetchCategories() {
         try {
-
             const result = await apiRequest("/categories/");
-
             setCategories(result);
             setCategoryError("");
-
         } catch (err) {
-
             setCategoryError(
                 err.message || "Failed to load categories."
             );
+        }
+    }
 
+    useEffect(() => {
+        let cancelled = false;
+
+        async function loadCategories() {
+            try {
+                const result = await apiRequest("/categories/");
+
+                if (!cancelled) {
+                    setCategories(result);
+                    setCategoryError("");
+                }
+            } catch (err) {
+                if (!cancelled) {
+                    setCategoryError(
+                        err.message || "Failed to load categories."
+                    );
+                }
+            }
         }
 
+        loadCategories();
+
+        return () => {
+            cancelled = true;
+        };
     }, []);
 
-    // 3. Load expenses
-   
-// 3. Load expenses when page or category changes
-useEffect(() => {
-
-    let cancelled = false;
-
-    async function loadExpenses() {
-
-        try {
-
-            const params = new URLSearchParams({
-                page: String(page),
-                size: String(PAGE_SIZE),
-                sort_by: "spent_on",
-                sort_order: "desc"
-            });
-
-            if (categoryId) {
-                params.append("category_id", categoryId);
-            }
-
-            const result = await apiRequest(
-                `/expenses/?${params.toString()}`
-            );
-
-            if (!cancelled) {
-                setExpenses(result.items);
-                setTotal(result.total);
-                setError("");
-            }
-
-        } catch (err) {
-
-            if (!cancelled) {
-                setError(
-                    err.message || "Failed to load expenses."
-                );
-            }
-
-        } finally {
-
-            if (!cancelled) {
-                setLoading(false);
-            }
-
-        }
-    }
-
-    loadExpenses();
-
-    return () => {
-        cancelled = true;
-    };
-
-}, [page, categoryId]);
-
-
-// 4. Load categories
-useEffect(() => {
-
-    let cancelled = false;
-
-    async function loadCategories() {
-
-        try {
-
-            const result = await apiRequest("/categories/");
-
-            if (!cancelled) {
-                setCategories(result);
-                setCategoryError("");
-            }
-
-        } catch (err) {
-
-            if (!cancelled) {
-                setCategoryError(
-                    err.message || "Failed to load categories."
-                );
-            }
-
-        }
-
-    }
-
-    loadCategories();
-
-    return () => {
-        cancelled = true;
-    };
-
-}, []);
-
-    // 5. Delete expense
     async function handleDelete() {
-
         if (!selectedExpense) return;
 
         setDeleting(true);
         setError("");
 
         try {
-
             await apiRequest(
                 `/expenses/${selectedExpense.id}`,
-                {
-                    method: "DELETE"
-                }
+                { method: "DELETE" }
             );
 
             setSelectedExpense(null);
 
             if (expenses.length === 1 && page > 1) {
-
-                setLoading(true);
                 setPage(previous => previous - 1);
-
             } else {
-
-                setLoading(true);
-                await fetchExpenses();
-
+                setReloadKey(previous => previous + 1);
             }
-
         } catch (err) {
-
             setError(
                 err.message || "Failed to delete expense."
             );
-
         } finally {
-
             setDeleting(false);
-
         }
     }
 
-    // 6. Define table columns
-    const columns = [
-
+    // Memoize the table column definitions.
+    const columns = useMemo(() => [
         {
             key: "id",
             label: "ID"
         },
-
         {
             key: "note",
             label: "Description",
-            render: (expense) =>
+            render: expense =>
                 expense.note || "No description"
         },
-
         {
             key: "category_id",
             label: "Category",
-            render: (expense) => {
-
-                const category = categories.find(
-                    item => item.id === expense.category_id
-                );
-
-                return category
-                    ? category.name
-                    : `Category ${expense.category_id}`;
-
-            }
+            render: expense =>
+                categoryMap.get(expense.category_id) ||
+                `Category ${expense.category_id}`
         },
-
         {
             key: "amount",
             label: "Amount",
-            render: (expense) =>
+            render: expense =>
                 `₹${Number(expense.amount).toFixed(2)}`
         },
-
         {
             key: "spent_on",
             label: "Date"
         },
-
         {
             key: "actions",
             label: "Actions",
-            render: (expense) => (
-
+            render: expense => (
                 <div className="action-buttons">
-
                     <Link
                         to={`/expenses/edit/${expense.id}`}
                         className="edit-button"
@@ -297,28 +228,17 @@ useEffect(() => {
                     >
                         Delete
                     </button>
-
                 </div>
-
             )
         }
-
-    ];
+    ], [categoryMap]);
 
     return (
-
         <div className="page-container expenses-page">
-
-            {/* Page heading */}
-
             <div className="expenses-header">
-
                 <div>
                     <h1>My Expenses</h1>
-
-                    <p>
-                        Track and manage your daily spending.
-                    </p>
+                    <p>Track and manage your daily spending.</p>
                 </div>
 
                 <Link
@@ -327,15 +247,27 @@ useEffect(() => {
                 >
                     + Add Expense
                 </Link>
-
             </div>
 
-            {/* Category filter */}
-
             <div className="expenses-toolbar">
+                <div className="filter-section search-section">
+                    <label htmlFor="expense-search">
+                        Search Expenses
+                    </label>
+
+                    <input
+                        id="expense-search"
+                        type="search"
+                        value={searchTerm}
+                        placeholder="Search descriptions..."
+                        onChange={event => {
+                            setSearchTerm(event.target.value);
+                            setPage(1);
+                        }}
+                    />
+                </div>
 
                 <div className="filter-section">
-
                     <label htmlFor="category-filter">
                         Filter by Category
                     </label>
@@ -343,43 +275,28 @@ useEffect(() => {
                     <select
                         id="category-filter"
                         value={categoryId}
-                        onChange={(e) => {
-
-                            setLoading(true);
-                            setCategoryId(e.target.value);
+                        onChange={event => {
+                            setCategoryId(event.target.value);
                             setPage(1);
-
                         }}
                     >
-
-                        <option value="">
-                            All Categories
-                        </option>
+                        <option value="">All Categories</option>
 
                         {categories.map(category => (
-
                             <option
                                 key={category.id}
                                 value={category.id}
                             >
                                 {category.name}
                             </option>
-
                         ))}
-
                     </select>
-
                 </div>
-
             </div>
 
-            {/* Category error */}
-
             {categoryError && (
-
                 <div className="error-message">
                     {categoryError}
-
                     <button
                         type="button"
                         onClick={fetchCategories}
@@ -387,59 +304,39 @@ useEffect(() => {
                         Retry
                     </button>
                 </div>
-
             )}
 
-            {/* Expense table */}
-
             <div className="expenses-table-card">
-
-                {loading ? (
-
+                {loading || isDebouncing ? (
                     <div className="loading-message">
                         <div className="spinner"></div>
                         <p>Loading expenses...</p>
                     </div>
-
                 ) : error ? (
-
                     <div className="error-message">
-
                         <p>{error}</p>
-
                         <button
                             type="button"
-                            onClick={() => {
-                                setLoading(true);
-                                fetchExpenses();
-                            }}
+                            onClick={() =>
+                                setReloadKey(previous => previous + 1)
+                            }
                         >
                             Try Again
                         </button>
-
                     </div>
-
                 ) : (
-
                     <>
-
                         <Table
                             columns={columns}
                             data={expenses}
-                            emptyMessage="No expenses found. Add your first expense!"
+                            emptyMessage="No expenses found. Try another search or add an expense."
                         />
 
-                        {/* Pagination */}
-
                         <div className="pagination">
-
                             <button
                                 type="button"
                                 disabled={page <= 1}
-                                onClick={() => {
-                                    setLoading(true);
-                                    setPage(previous => previous - 1);
-                                }}
+                                onClick={() => setPage(previous => previous - 1)}
                             >
                                 ← Previous
                             </button>
@@ -453,29 +350,18 @@ useEffect(() => {
                             <button
                                 type="button"
                                 disabled={
-                                    page >= totalPages ||
-                                    totalPages === 0
+                                    page >= totalPages || totalPages === 0
                                 }
-                                onClick={() => {
-                                    setLoading(true);
-                                    setPage(previous => previous + 1);
-                                }}
+                                onClick={() => setPage(previous => previous + 1)}
                             >
                                 Next →
                             </button>
-
                         </div>
-
                     </>
-
                 )}
-
             </div>
 
-            {/* Delete confirmation */}
-
             {selectedExpense && (
-
                 <Modal
                     title="Delete Expense"
                     message={`Are you sure you want to delete "${selectedExpense.note || "this expense"}"? This action cannot be undone.`}
@@ -483,13 +369,9 @@ useEffect(() => {
                     onCancel={() => setSelectedExpense(null)}
                     loading={deleting}
                 />
-
             )}
-
         </div>
-
     );
-
 }
 
 export default Expenses;
