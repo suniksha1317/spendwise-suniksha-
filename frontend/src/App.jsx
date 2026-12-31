@@ -1,10 +1,12 @@
-
 import {
     BrowserRouter,
     Routes,
     Route,
     Navigate
 } from "react-router-dom";
+
+import { lazy, Suspense } from "react";
+
 import "./App.css";
 import { AuthProvider } from "./context/AuthContext.jsx";
 
@@ -14,22 +16,18 @@ import Layout from "./layouts/Layout";
 import Login from "./pages/Login";
 import Register from "./pages/Register";
 import Dashboard from "./pages/Dashboard";
-import Expenses from "./pages/Expenses";
 import Expenseform from "./pages/Expenseform";
 import Categories from "./pages/Categories";
 import Budgets from "./pages/Budgets";
 
-function App() {
+// Load Expenses only when its route is visited.
+const Expenses = lazy(() => import("./pages/Expenses"));
 
+function App() {
     return (
         <BrowserRouter>
-
             <AuthProvider>
-
                 <Routes>
-
-                    {/* Public routes */}
-
                     <Route
                         path="/login"
                         element={<Login />}
@@ -40,8 +38,6 @@ function App() {
                         element={<Register />}
                     />
 
-                    {/* Protected routes */}
-
                     <Route
                         element={
                             <ProtectedRoute>
@@ -49,7 +45,6 @@ function App() {
                             </ProtectedRoute>
                         }
                     >
-
                         <Route
                             path="/"
                             element={
@@ -67,7 +62,18 @@ function App() {
 
                         <Route
                             path="/expenses"
-                            element={<Expenses />}
+                            element={
+                                <Suspense
+                                    fallback={
+                                        <div className="loading-message">
+                                            <div className="spinner"></div>
+                                            <p>Loading expenses page...</p>
+                                        </div>
+                                    }
+                                >
+                                    <Expenses />
+                                </Suspense>
+                            }
                         />
 
                         <Route
@@ -89,20 +95,19 @@ function App() {
                             path="/budgets"
                             element={<Budgets />}
                         />
-
                     </Route>
-
-                    {/* Unknown routes */}
 
                     <Route
                         path="*"
-                        element={<Navigate to="/dashboard" replace />}
+                        element={
+                            <Navigate
+                                to="/dashboard"
+                                replace
+                            />
+                        }
                     />
-
                 </Routes>
-
             </AuthProvider>
-
         </BrowserRouter>
     );
 }

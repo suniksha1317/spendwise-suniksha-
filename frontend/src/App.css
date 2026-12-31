@@ -538,3 +538,211 @@
         padding: 18px;
     }
 }
+/* ==========================================
+   CATEGORIES AND BUDGETS
+========================================== */
+
+.secondary-page {
+    max-width: 1100px;
+    color: #172b4d;
+}
+
+.secondary-page-header {
+    margin-bottom: 25px;
+}
+
+.secondary-page-header h1 {
+    margin: 0 0 8px;
+    color: #172b4d;
+    font-size: 30px;
+}
+
+.secondary-page-header p {
+    margin: 0;
+    color: #718096;
+}
+
+.secondary-card {
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 12px;
+    padding: 24px;
+    margin-bottom: 22px;
+    box-shadow: 0 3px 12px rgba(15, 23, 42, 0.05);
+}
+
+.secondary-card h2 {
+    margin: 0 0 18px;
+    color: #172b4d;
+    font-size: 20px;
+}
+
+.category-form {
+    display: flex;
+    gap: 12px;
+    align-items: center;
+}
+
+.category-form input,
+.secondary-search,
+.search-section input {
+    min-width: 0;
+    padding: 11px 13px;
+    border: 1px solid #cbd5e1;
+    border-radius: 7px;
+    background: #ffffff;
+    color: #334155;
+    outline: none;
+    font: inherit;
+}
+
+.category-form input {
+    flex: 1;
+}
+
+.category-form input:focus,
+.secondary-search:focus,
+.search-section input:focus {
+    border-color: #2563eb;
+    box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
+}
+
+.secondary-list-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 18px;
+    margin-bottom: 18px;
+}
+
+.secondary-list-header h2 {
+    margin-bottom: 5px;
+}
+
+.secondary-list-header p {
+    margin: 0;
+    color: #718096;
+    font-size: 14px;
+}
+
+.secondary-search {
+    width: 260px;
+}
+
+.category-list {
+    display: flex;
+    flex-direction: column;
+}
+
+.category-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 15px;
+    padding: 14px 0;
+    border-bottom: 1px solid #edf2f7;
+    color: #334155;
+}
+
+.category-item:last-child {
+    border-bottom: none;
+}
+
+.success-message {
+    color: #166534;
+    background: #dcfce7;
+    border-radius: 7px;
+    padding: 12px 15px;
+}
+
+.empty-state {
+    color: #718096;
+    padding: 12px 0;
+}
+
+.budget-card {
+    max-width: 650px;
+}
+
+.budget-card .form-field {
+    margin: 0 0 20px;
+}
+
+.budget-card .form-field input {
+    box-sizing: border-box;
+    width: 100%;
+}
+
+.danger-button {
+    padding: 11px 16px;
+    border: none;
+    border-radius: 7px;
+    background: #dc2626;
+    color: #ffffff;
+    cursor: pointer;
+    font-weight: 600;
+}
+
+.danger-button:hover:not(:disabled) {
+    background: #b91c1c;
+}
+
+.danger-button:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+}
+
+.current-budget-card {
+    max-width: 650px;
+}
+
+.budget-amount {
+    margin: 8px 0;
+    color: #2563eb;
+    font-size: 32px;
+    font-weight: 700;
+}
+
+.budget-month {
+    color: #718096;
+}
+
+/* Expense search */
+
+.search-section input {
+    width: 250px;
+}
+
+/* Responsive */
+
+@media (max-width: 768px) {
+    .secondary-card {
+        padding: 18px;
+    }
+
+    .category-form {
+        align-items: stretch;
+        flex-direction: column;
+    }
+
+    .category-form input,
+    .category-form button {
+        width: 100%;
+        box-sizing: border-box;
+    }
+
+    .secondary-list-header {
+        align-items: stretch;
+        flex-direction: column;
+    }
+
+    .secondary-search {
+        width: 100%;
+        box-sizing: border-box;
+    }
+
+    .search-section input {
+        width: 100%;
+        box-sizing: border-box;
+    }
+}
